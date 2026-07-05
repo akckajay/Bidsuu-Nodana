@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bidsuu Nodana · Precision Drafting Test</title>
+<style>
+  :root{
+    --blueprint: #0B3D6B;
+    --blueprint-deep: #072844;
+    --grid-line: rgba(255,255,255,0.14);
+    --grid-line-major: rgba(255,255,255,0.26);
+    --ink: #FDFCF6;
+    --amber: #F2A541;
+    --green: #6FCF97;
+    --red: #E8604C;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; height:100%; background:var(--blueprint-deep); overflow:hidden;
+    color:var(--ink);
+  }
+  body{ display:flex; flex-direction:column; }
+  header{
+    padding:14px 20px 8px;
+    text-align:center;
+    flex-shrink:0;
+    background:linear-gradient(180deg, var(--blueprint) 0%, var(--blueprint-deep) 100%);
+    z-index:5;
+  }
+  h1{
+    margin:0;
+    font-family:'JetBrains Mono','Space Mono',monospace;
+    font-size:19px;
+    letter-spacing:3px;
+    font-weight:700;
+  }
+  h1 span{color:var(--amber);}
+  .subtitle{
+    margin:4px 0 0;
+    font-size:11px;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:rgba(253,252,246,0.55);
+    font-family:'JetBrains Mono',monospace;
+  }
+  #shapeBar{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:12px 14px;
+    flex-shrink:0;
+    background:var(--blueprint-deep);
+    border-top:1px solid var(--grid-line-major);
+    border-bottom:1px solid var(--grid-line-major);
+    -webkit-overflow-scrolling:touch;
+  }
+  #shapeBar::-webkit-scrollbar{ height:0; }
+  .shapeBtn{
+    flex:0 0 auto;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.05);
+    border:1.5px solid rgba(255,255,255,0.18);
+    border-radius:10px;
+    padding:8px 12px 7px;
+    cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:1px;
+    color:rgba(253,252,246,0.65);
+    text-transform:uppercase;
+  }
+  .shapeBtn.active{
+    border-color:var(--amber);
+    background:rgba(242,165,65,0.14);
+    color:var(--ink);
+  }
+  .shapeIcon{
+    width:22px; height:22px;
+    background:transparent;
+    border:2px solid rgba(253,252,246,0.7);
+  }
+  .shapeBtn.active .shapeIcon{ border-color:var(--amber); }
+  .shapeIcon.circle{ border-radius:50%; }
+  .shapeIcon.triangle{ border:none; background:rgba(253,252,246,0.7); clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+  .shapeBtn.active .shapeIcon.triangle{ background:var(--amber); }
+  .shapeIcon.square{ border-radius:2px; }
+  .shapeIcon.pentagon{ border:none; background:rgba(253,252,246,0.7); clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%); }
+  .shapeBtn.active .shapeIcon.pentagon{ background:var(--amber); }
+  .shapeIcon.hexagon{ border:none; background:rgba(253,252,246,0.7); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+  .shapeBtn.active .shapeIcon.hexagon{ background:var(--amber); }
+  .shapeIcon.octagon{ border:none; background:rgba(253,252,246,0.7); clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); }
+  .shapeBtn.active .shapeIcon.octagon{ background:var(--amber); }
+  .shapeIcon.star{ border:none; background:rgba(253,252,246,0.7); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+  .shapeBtn.active .shapeIcon.star{ background:var(--amber); }
+
+  main{ flex:1; position:relative; background:var(--blueprint); }
+  canvas{ position:absolute; top:0; left:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+  #overlay{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .stamp{
+    pointer-events:auto;
+    opacity:0;
+    transform:scale(0.6) rotate(-9deg);
+    transition:opacity .35s ease, transform .35s cubic-bezier(.2,1.4,.4,1);
+    text-align:center;
+    border:5px double var(--amber);
+    border-radius:14px;
+    padding:20px 30px;
+    background:rgba(7,40,68,0.75);
+    backdrop-filter:blur(2px);
+    max-width:88vw;
+  }
+  .stamp.show{ opacity:1; transform:scale(1) rotate(-4deg); }
+  .stamp .shapeName{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:3px;
+    color:rgba(253,252,246,0.6);
+  }
+  .stamp .score{
+    font-family:'JetBrains Mono',monospace;
+    font-size:52px; font-weight:800; color:var(--amber);
+    line-height:1.1; letter-spacing:1px;
+  }
+  .stamp .tier{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px; letter-spacing:3px; margin-top:4px; color:var(--ink);
+  }
+  .stamp .metrics{
+    margin-top:12px; display:flex; gap:14px; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:1px;
+    color:rgba(253,252,246,0.6);
+  }
+  .stamp .metrics div b{ display:block; color:var(--ink); font-size:13px; }
+  .stamp button{
+    margin-top:14px;
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:2px;
+    background:var(--amber); color:var(--blueprint-deep);
+    border:none; border-radius:8px; padding:9px 18px; font-weight:700; cursor:pointer;
+  }
+  .stamp button:active{ transform:translateY(1px); }
+  footer{
+    flex-shrink:0; text-align:center; padding:10px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1.3px;
+    color:rgba(253,252,246,0.45);
+    border-top:1px solid var(--grid-line-major);
+    background:var(--blueprint-deep);
+  }
+  #toast{
+    position:fixed; bottom:60px; left:50%;
+    transform:translateX(-50%) translateY(10px);
+    background:var(--ink); color:var(--blueprint-deep);
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px;
+    padding:8px 16px; border-radius:20px;
+    opacity:0; transition:opacity .25s ease, transform .25s ease;
+    pointer-events:none; z-index:20;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BIDSUU·<span>NODANA</span></h1>
+  <p class="subtitle">pick a shape, draw it freehand, one stroke</p>
+</header>
+
+<div id="shapeBar"></div>
+
+<main>
+  <canvas id="c"></canvas>
+  <div id="overlay">
+    <div class="stamp" id="stamp">
+      <div class="shapeName" id="shapeNameText">SHAPE</div>
+      <div class="score" id="scoreText">0%</div>
+      <div class="tier" id="tierText">—</div>
+      <div class="metrics">
+        <div><span>FIT</span><b id="mFit">–</b></div>
+        <div><span>CLOSURE</span><b id="mClose">–</b></div>
+        <div><span>COVERAGE</span><b id="mCover">–</b></div>
+      </div>
+      <button id="shareBtn">SHARE STAMP ▸</button>
+    </div>
+  </div>
+</main>
+
+<footer id="footerHint">draw one continuous circle, anywhere on the blueprint</footer>
+<div id="toast"></div>
+
+<script>
+(function(){
+  const SHAPES = [
+    { id:'circle',   label:'Circle',   n:0 },
+    { id:'triangle', label:'Triangle', n:3 },
+    { id:'square',   label:'Square',   n:4 },
+    { id:'pentagon', label:'Pentagon', n:5 },
+    { id:'hexagon',  label:'Hexagon',  n:6 },
+    { id:'octagon',  label:'Octagon',  n:8 },
+    { id:'star',     label:'Star',     n:5, star:true }
+  ];
+  let currentShape = SHAPES[0];
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const stamp = document.getElementById('stamp');
+  const footerHint = document.getElementById('footerHint');
+  const toast = document.getElementById('toast');
+  const shapeBar = document.getElementById('shapeBar');
+
+  let dpr = Math.max(window.devicePixelRatio || 1, 1);
+  let W, H;
+  let points = [];
+  let drawing = false;
+  let finished = false;
+  let lastResult = null;
+
+  // ---- build shape selector ----
+  SHAPES.forEach(shape=>{
+    const btn = document.createElement('div');
+    btn.className = 'shapeBtn' + (shape===currentShape ? ' active' : '');
+    btn.innerHTML = `<div class="shapeIcon ${shape.id}"></div><span>${shape.label}</span>`;
+    btn.addEventListener('click', ()=>{
+      currentShape = shape;
+      document.querySelectorAll('.shapeBtn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      resetGame();
+    });
+    shapeBar.appendChild(btn);
+  });
+
+  function resize(){
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    drawGrid();
+    redrawStroke();
+  }
+  window.addEventListener('resize', resize);
+
+  function drawGrid(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#0B3D6B';
+    ctx.fillRect(0,0,W,H);
+    const step = 28;
+    for(let x=0; x<=W; x+=step){
+      ctx.strokeStyle = (Math.round(x/step) % 4 === 0) ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.14)';
+      ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,H); ctx.stroke();
+    }
+    for(let y=0; y<=H; y+=step){
+      ctx.strokeStyle = (Math.round(y/step) % 4 === 0) ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.14)';
+      ctx.beginPath(); ctx.moveTo(0,y+0.5); ctx.lineTo(W,y+0.5); ctx.stroke();
+    }
+  }
+
+  function redrawStroke(){
+    if(points.length < 2) return;
+    ctx.strokeStyle = '#FDFCF6';
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for(let i=1;i<points.length;i++) ctx.lineTo(points[i].x, points[i].y);
+    ctx.stroke();
+  }
+
+  function getPos(e){
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function pointerDown(e){
+    if(finished){ resetGame(); return; }
+    drawing = true;
+    points = [getPos(e)];
+    canvas.setPointerCapture(e.pointerId);
+  }
+  function pointerMove(e){
+    if(!drawing) return;
+    points.push(getPos(e));
+    drawGrid();
+    redrawStroke();
+  }
+  function pointerUp(){
+    if(!drawing) return;
+    drawing = false;
+    evaluate();
+  }
+
+  canvas.addEventListener('pointerdown', pointerDown);
+  canvas.addEventListener('pointermove', pointerMove);
+  canvas.addEventListener('pointerup', pointerUp);
+  canvas.addEventListener('pointercancel', pointerUp);
+
+  // ---- ideal unit-shape vertices (radius ~1, phase 0) ----
+  function idealVertices(shape){
+    const n = shape.n;
+    if(!shape.star){
+      const v=[];
+      for(let k=0;k<n;k++){
+        const a = 2*Math.PI*k/n;
+        v.push({x:Math.cos(a), y:Math.sin(a)});
+      }
+      return v;
+    }
+    const v=[]; const inner=0.45;
+    for(let k=0;k<2*n;k++){
+      const a = Math.PI*k/n;
+      const rad = (k%2===0) ? 1 : inner;
+      v.push({x:rad*Math.cos(a), y:rad*Math.sin(a)});
+    }
+    return v;
+  }
+
+  function distToSegment(p, a, b){
+    const vx=b.x-a.x, vy=b.y-a.y;
+    const wx=p.x-a.x, wy=p.y-a.y;
+    const c1=vx*wx+vy*wy;
+    if(c1<=0) return Math.hypot(p.x-a.x,p.y-a.y);
+    const c2=vx*vx+vy*vy;
+    if(c2<=c1) return Math.hypot(p.x-b.x,p.y-b.y);
+    const t=c1/c2;
+    return Math.hypot(p.x-(a.x+t*vx), p.y-(a.y+t*vy));
+  }
+
+  function evaluate(){
+    if(points.length < 12){ showInvalid('too short — trace the whole shape'); return; }
+
+    const cx = points.reduce((s,p)=>s+p.x,0)/points.length;
+    const cy = points.reduce((s,p)=>s+p.y,0)/points.length;
+    const rel = points.map(p=>({x:p.x-cx, y:p.y-cy}));
+    const radii = rel.map(p=>Math.hypot(p.x,p.y));
+    const meanR = radii.reduce((a,b)=>a+b,0)/radii.length;
+
+    if(meanR < 22){ showInvalid('too small — draw bigger'); return; }
+
+    let a, avgDist;
+
+    if(currentShape.id === 'circle'){
+      a = meanR;
+      avgDist = rel.reduce((s,p,i)=> s+Math.abs(radii[i]-a), 0) / rel.length;
+    } else {
+      const unitVerts = idealVertices(currentShape);
+      const meanVertR = unitVerts.reduce((s,v)=>s+Math.hypot(v.x,v.y),0)/unitVerts.length;
+      a = meanR / meanVertR;
+      const segSearch = 2*Math.PI/currentShape.n;
+      const steps = 36;
+      let bestTotal = Infinity;
+      for(let s=0;s<steps;s++){
+        const phi = s*segSearch/steps;
+        const cosp = Math.cos(phi), sinp = Math.sin(phi);
+        const poly = unitVerts.map(v=>({
+          x: a*(v.x*cosp - v.y*sinp),
+          y: a*(v.x*sinp + v.y*cosp)
+        }));
+        let total = 0;
+        for(const p of rel){
+          let best = Infinity;
+          for(let k=0;k<poly.length;k++){
+            const A = poly[k], B = poly[(k+1)%poly.length];
+            const d = distToSegment(p, A, B);
+            if(d<best) best=d;
+          }
+          total += best;
+        }
+        if(total < bestTotal) bestTotal = total;
+      }
+      avgDist = bestTotal / rel.length;
+    }
+
+    const normError = avgDist / a;
+    const precision = Math.max(0, 1 - normError*2.2);
+
+    const first = rel[0], last = rel[rel.length-1];
+    const gap = Math.hypot(last.x-first.x, last.y-first.y);
+    const closureNorm = gap / a;
+    const closure = Math.max(0, 1 - closureNorm*1.6);
+
+    const thetas = rel.map(p=>Math.atan2(p.y,p.x)).sort((x,y)=>x-y);
+    let maxGap = 0;
+    for(let i=0;i<thetas.length;i++){
+      const next = (i+1<thetas.length) ? thetas[i+1] : thetas[0]+2*Math.PI;
+      const g = next - thetas[i];
+      if(g>maxGap) maxGap = g;
+    }
+    const coverage = Math.max(0, 1 - maxGap/(2*Math.PI));
+
+    const score = Math.round(100 * (0.55*precision + 0.20*closure + 0.25*coverage));
+    lastResult = { score, precision, closure, coverage, shape: currentShape };
+    showResult(lastResult);
+  }
+
+  function tierFor(score){
+    if(score >= 90) return 'MASTER DRAFTSMAN';
+    if(score >= 75) return 'SKILLED HAND';
+    if(score >= 55) return 'APPRENTICE';
+    if(score >= 30) return 'NEEDS A RULER';
+    return 'FREEHAND CHAOS';
+  }
+
+  function showInvalid(msg){
+    points = [];
+    drawGrid();
+    footerHint.textContent = msg + ' — tap to try again';
+    finished = true;
+  }
+
+  function showResult(r){
+    finished = true;
+    document.getElementById('shapeNameText').textContent = r.shape.label.toUpperCase();
+    document.getElementById('scoreText').textContent = r.score + '%';
+    document.getElementById('tierText').textContent = tierFor(r.score);
+    document.getElementById('mFit').textContent = Math.round(r.precision*100) + '%';
+    document.getElementById('mClose').textContent = Math.round(r.closure*100) + '%';
+    document.getElementById('mCover').textContent = Math.round(r.coverage*100) + '%';
+    stamp.classList.add('show');
+    footerHint.textContent = 'tap the blueprint to try again';
+  }
+
+  function resetGame(){
+    stamp.classList.remove('show');
+    points = [];
+    finished = false;
+    drawGrid();
+    footerHint.textContent = `draw one continuous ${currentShape.label.toLowerCase()}, anywhere on the blueprint`;
+  }
+
+  document.getElementById('shareBtn').addEventListener('click', async (e)=>{
+    e.stopPropagation();
+    if(!lastResult) return;
+    const text = `I scored ${lastResult.score}% (${tierFor(lastResult.score)}) drawing a ${lastResult.shape.label} on Bidsuu Nodana 📐 Can you beat it?`;
+    const url = window.location.href;
+    try{
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      const file = new File([blob], 'shape-score.png', { type: 'image/png' });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        await navigator.share({ text, url, files: [file] });
+        return;
+      }
+      if(navigator.share){
+        await navigator.share({ text, url });
+        return;
+      }
+      throw new Error('no share api');
+    }catch(err){
+      try{
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        showToast('copied score to clipboard');
+      }catch(e2){
+        showToast('could not share — try a screenshot');
+      }
+    }
+  });
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), 2200);
+  }
+
+  resize();
+})();
+</script>
+</body>
+</html>
